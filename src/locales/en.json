@@ -74,6 +74,8 @@
         "pro": "PRO",
         "free": "FREE",
         "add_account": "Add Account",
+        "open_app": "Open App",
+        "close_app": "Close App",
         "refresh_all": "Refresh All",
         "refresh_selected": "Refresh ({{count}})",
         "export_selected": "Export ({{count}})",

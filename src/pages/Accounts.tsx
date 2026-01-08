@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { save } from '@tauri-apps/plugin-dialog';
 import { request as invoke } from '../utils/request';
 import { join } from '@tauri-apps/api/path';
-import { Search, RefreshCw, Download, Trash2, LayoutGrid, List, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Search, RefreshCw, Download, Trash2, LayoutGrid, List, ToggleLeft, ToggleRight, ExternalLink } from 'lucide-react';
 import { useAccountStore } from '../stores/useAccountStore';
 import { useConfigStore } from '../stores/useConfigStore';
 import AccountTable from '../components/accounts/AccountTable';
@@ -45,6 +45,8 @@ function Accounts() {
     const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
     const [isBatchDelete, setIsBatchDelete] = useState(false);
     const [toggleProxyConfirm, setToggleProxyConfirm] = useState<{ accountId: string; enable: boolean } | null>(null);
+    const [isAntigravityRunning, setIsAntigravityRunning] = useState(false);
+    const [isProcessOperating, setIsProcessOperating] = useState(false);
 
 
     const containerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +107,41 @@ function Accounts() {
 
     useEffect(() => {
         fetchAccounts();
+
+        // Check antigravity status immediately and then poll
+        checkAppStatus();
+        const interval = setInterval(checkAppStatus, 3000);
+        return () => clearInterval(interval);
     }, []);
+
+    const checkAppStatus = async () => {
+        try {
+            const running = await invoke<boolean>('is_antigravity_running');
+            setIsAntigravityRunning(running);
+        } catch (error) {
+            console.error('Failed to check app status:', error);
+        }
+    };
+
+    const handleToggleApp = async () => {
+        if (isProcessOperating) return;
+
+        setIsProcessOperating(true);
+        try {
+            if (isAntigravityRunning) {
+                await invoke('close_antigravity');
+                showToast(t('common.success'), 'success');
+            } else {
+                await invoke('open_antigravity');
+            }
+            // Give it a moment to update state via polling or manual check
+            setTimeout(checkAppStatus, 1000);
+        } catch (error) {
+            showToast(`${t('common.error')}: ${error}`, 'error');
+        } finally {
+            setIsProcessOperating(false);
+        }
+    };
 
     // Reset pagination when view mode changes to avoid empty pages or confusion
     useEffect(() => {
@@ -625,6 +661,37 @@ function Accounts() {
                         <span className="hidden xl:inline">
                             {isRefreshing ? t('common.loading') : (selectedIds.size > 0 ? t('accounts.refresh_selected', { count: selectedIds.size }) : t('accounts.refresh_all'))}
                         </span>
+                    </button>
+
+                    <button
+                        className={cn(
+                            "px-2.5 py-2 border text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 shadow-sm",
+                            isAntigravityRunning
+                                ? "bg-red-50 border-red-200 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:border-red-500/30 dark:text-red-400"
+                                : "bg-white dark:bg-base-100 border-gray-200 dark:border-base-300 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-base-200",
+                            isProcessOperating && "opacity-70 cursor-not-allowed"
+                        )}
+                        onClick={handleToggleApp}
+                        disabled={isProcessOperating}
+                        title={isAntigravityRunning ? t('accounts.close_app') : t('accounts.open_app')}
+                    >
+                        {isProcessOperating ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                            <ExternalLink className="w-3.5 h-3.5" />
+                        )}
+                        <span className="hidden lg:inline">
+                            {isProcessOperating
+                                ? t('common.loading')
+                                : (isAntigravityRunning ? t('accounts.close_app') : t('accounts.open_app'))
+                            }
+                        </span>
+                        {isAntigravityRunning && !isProcessOperating && (
+                            <span className="flex h-1.5 w-1.5 relative">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                            </span>
+                        )}
                     </button>
 
                     <button

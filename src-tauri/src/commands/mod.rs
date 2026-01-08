@@ -602,6 +602,24 @@ pub async fn show_main_window(window: tauri::Window) -> Result<(), String> {
     window.show().map_err(|e| e.to_string())
 }
 
+/// 启动 Antigravity 应用
+#[tauri::command]
+pub async fn open_antigravity() -> Result<(), String> {
+    modules::process::start_antigravity()
+}
+
+/// 关闭 Antigravity 应用
+#[tauri::command]
+pub async fn close_antigravity() -> Result<(), String> {
+    modules::process::close_antigravity(10)
+}
+
+/// 检查 Antigravity 是否在运行
+#[tauri::command]
+pub async fn is_antigravity_running() -> Result<bool, String> {
+    Ok(modules::process::is_antigravity_running())
+}
+
 /// 获取 Antigravity 可执行文件路径
 #[tauri::command]
 pub async fn get_antigravity_path(bypass_config: Option<bool>) -> Result<String, String> {

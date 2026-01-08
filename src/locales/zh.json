@@ -75,6 +75,8 @@
         "pro": "PRO",
         "free": "FREE",
         "add_account": "添加账号",
+        "open_app": "打开应用",
+        "close_app": "关闭应用",
         "refresh_all": "刷新所有",
         "refresh_selected": "刷新 ({{count}})",
         "export_selected": "导出 ({{count}})",
